@@ -1,8 +1,10 @@
+import { EmptyState } from '../../ui/EmptyState';
 import { usePortalRepository } from '../../PortalDataProvider';
 import type { Participant } from '../../../domain/entities/portal';
 export type { Participant } from '../../../domain/entities/portal';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
+import { ReportChart } from './ReportChart';
+import { ChevronRight } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import DashboardScreen from '../dashboard/dashboard';
 import { navigate } from '../../../core/routing/router';
@@ -21,11 +23,6 @@ interface ReportScreenProps {
  * header bar and tab navigation, and only adds the styles below.
  */
 
-/**
- * Sample line data per challenge, in a 1500 x 375 box (origin top-left).
- * The first series matches the design.
- */
-
 const ChevronDown: React.FC = () => (
   <svg className="md-rep-chev" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M6 9l6 6 6-6" />
@@ -41,7 +38,6 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
 }) => {
   const repository = usePortalRepository();
   const CHALLENGES = repository.reports.challenges;
-  const CHART_POINTS: Record<string, string> = repository.reports.chartPoints;
   const PARTICIPANTS: Participant[] = repository.reports.participants;
   const [selectedChallenge, setSelectedChallenge] = useState<string>(CHALLENGES[0]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -126,32 +122,27 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
           </Button>
         </div>
 
-        {/* Line chart */}
-        <section className="md-rep-chart" aria-label={`${selectedChallenge} progress chart`}>
-          <Card className="md-rep-chart-inner">
-            <svg viewBox="0 0 1500 375" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img">
-              <polyline className="md-rep-line" points={CHART_POINTS[selectedChallenge] ?? CHART_POINTS['Challenge A']} />
-            </svg>
-          </Card>
-        </section>
+        <ReportChart key={selectedChallenge} challenge={selectedChallenge} points={repository.reports.chartSeries[selectedChallenge] ?? []} />
 
         {/* Participants */}
-        <section className="md-rep-people">
-          <h2 className="md-rep-people-title">Participants</h2>
-          <div className="md-rep-people-list">
-            {PARTICIPANTS.map((p, i) => (
-              <Button card key={p.id} type="button" className="md-rep-btn md-rep-row" onClick={() => handleSelect(p.id)}>
-                <span className="md-rep-who">
-                  <span className="md-rep-rank">#{i + 1}</span>
-                  <span className="md-rep-name">{p.name}</span>
-                  <span className="md-rep-team">[{p.team}]</span>
-                </span>
-                <span className="md-rep-end">
-                  <span className="md-rep-pts">{p.points}</span>
-                  <span className="md-rep-pts">→</span>
-                </span>
-              </Button>
-            ))}
+        <section className="md-rep-people" aria-labelledby="report-participants-title">
+          <h2 id="report-participants-title" className="md-rep-people-title">Participants</h2>
+          <div className="md-list-surface" role="region" aria-label="Report participants" tabIndex={0}>
+            <table className="md-list-table md-rep-table">
+              <caption className="ui-sr-only">Participant rankings for {selectedChallenge}</caption>
+              <thead><tr>
+                <th scope="col">Rank</th><th scope="col">Employee Name</th><th scope="col">Team</th><th scope="col">Points</th><th scope="col"><span className="ui-sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody>{PARTICIPANTS.length === 0 && <tr><td colSpan={5}><EmptyState inline title="No participants yet" description="Participants will appear here when employees join this challenge." /></td></tr>}{PARTICIPANTS.map((p, i) => (
+                <tr key={p.id} className="md-list-row md-rep-participant" onClick={() => handleSelect(p.id)}>
+                  <td>#{i + 1}</td>
+                  <td><Button className="md-rep-participant-name" onClick={event => { event.stopPropagation(); handleSelect(p.id); }}>{p.name}</Button></td>
+                  <td>{p.team}</td>
+                  <td>{p.points}</td>
+                  <td><Button className="md-team-open" aria-label={`View ${p.name}`} onClick={event => { event.stopPropagation(); handleSelect(p.id); }}><ChevronRight size={18} aria-hidden="true" /></Button></td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
         </section>
       </div>

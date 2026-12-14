@@ -11,13 +11,13 @@ import { useEffect, useState } from 'react';
  * the update (sandboxed preview, another router owning the URL, ...) the screen
  * still switches.
  */
-export type Route = '/signin' | '/signup' | '/dashboard' | '/employees' | '/employees-empty' | '/employee-details' | '/team-activity' | '/add-employee' | '/activity-review' | '/add-challenge' | '/reports';
+export type Route = '/signin' | '/signup' | '/dashboard' | '/employees' | '/employees-empty' | '/employee-details' | '/team-activity' | '/add-employee' | '/activity-review' | '/add-challenge' | '/reports' | '/challenges' | '/edit-challenge';
 
-export const ROUTES: Route[] = ['/signin', '/signup', '/dashboard', '/employees', '/employees-empty', '/employee-details', '/team-activity', '/add-employee', '/activity-review', '/add-challenge', '/reports'];
+export const ROUTES: Route[] = ['/signin', '/signup', '/dashboard', '/employees', '/employees-empty', '/employee-details', '/team-activity', '/add-employee', '/activity-review', '/add-challenge', '/reports', '/challenges', '/edit-challenge'];
 export const DEFAULT_ROUTE: Route = '/signin';
 
 export const readRoute = (): Route => {
-  const path = window.location.hash.replace(/^#/, '');
+  const path = window.location.hash.replace(/^#/, '').split('?')[0];
   return (ROUTES as string[]).includes(path) ? (path as Route) : DEFAULT_ROUTE;
 };
 
@@ -43,23 +43,25 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', syncFromUrl);
 }
 
-export const navigate = (to: Route): void => {
-  setCurrent(to);
+export const navigate = (to: Route, params?: Record<string, string>): void => {
+  const hash = `#${to}${params ? `?${new URLSearchParams(params)}` : ''}`;
   try {
-    if (window.location.hash !== `#${to}`) {
-      window.history.pushState(null, '', `#${to}`);
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', hash);
     }
   } catch {
-    // The URL can't be written in this context; the in-memory route above already switched the screen.
+    // In-memory navigation also works when the URL cannot be updated.
   }
+  setCurrent(to);
 };
 
-export type Tab = 'overview' | 'employees' | 'reports';
+export type Tab = 'overview' | 'employees' | 'reports' | 'challenges';
 
 const TAB_TO_ROUTE: Record<Tab, Route> = {
   overview: '/dashboard',
   employees: '/employees',
   reports: '/reports',
+  challenges: '/challenges',
 };
 
 /** Navigate to the page behind a dashboard header tab. */

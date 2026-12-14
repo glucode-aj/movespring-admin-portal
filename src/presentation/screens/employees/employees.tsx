@@ -1,10 +1,11 @@
+import { EmptyState } from '../../ui/EmptyState';
 import { usePortalRepository } from '../../PortalDataProvider';
 import type { Employee, Invitation } from '../../../domain/entities/portal';
 export type { Employee, Invitation } from '../../../domain/entities/portal';
 import { InviteFalconAnimation } from '../../animations/InviteFalconAnimation';
 import { usePendingAction } from '../../animations/usePendingAction';
 import { Button } from '../../ui/Button';
-import { Card } from '../../ui/Card';
+import { UserRound } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import DashboardScreen from '../dashboard/dashboard';
 import EmployeeEmptyStateScreen from './employeeemptystate';
@@ -141,70 +142,67 @@ export const EmployeesScreen: React.FC<EmployeesScreenProps> = ({
           </div>
         </div>
 
-        {/* Employee rows */}
-        <div className="md-emp-list">
-          {employees.map((emp) => (
-            <div
-              key={emp.id}
-              className="md-sched-row md-emp-row"
-              role="button"
-              tabIndex={0}
-              onClick={() => handleSelect(emp.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleSelect(emp.id);
-                }
-              }}
-            >
-              <Card className="md-sched-inner">
-                <div className="md-emp-who">
-                  <span className="md-emp-avatar" aria-hidden="true" />
-                  <div>
-                    <div className="md-emp-name">
-                      {emp.firstName} {emp.lastName}
-                    </div>
-                    <div className="md-emp-meta">
-                      {emp.email} • Team: {emp.team}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="md-emp-stats">
-                  <span className="md-emp-steps">{emp.steps}</span>
-                  <span className="md-emp-points">{emp.points}</span>
-                  <span className="md-emp-arrow">→</span>
-                </div>
-              </Card>
-            </div>
-          ))}
+        {/* Employee directory */}
+        <div className="md-list-surface" role="region" aria-label="Employee directory" tabIndex={0}>
+          <table className="md-list-table">
+            <caption className="ui-sr-only">Employees and their contact details</caption>
+            <thead>
+              <tr>
+                <th scope="col">Employee Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Team</th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.length === 0 && <tr><td colSpan={3}><EmptyState inline title="No employees yet" description="Invited employees will appear here once they join." action={<Button className="md-empty-state-cta" variant="primary" onClick={handleAdd}>Add Employee</Button>} /></td></tr>}
+              {employees.map(emp => (
+                <tr key={emp.id} className="md-list-row md-emp-directory-row" onClick={() => handleSelect(emp.id)}>
+                  <td>
+                    <Button className="md-emp-directory-name" onClick={event => { event.stopPropagation(); handleSelect(emp.id); }}>
+                      <span className="md-emp-directory-avatar" aria-hidden="true"><UserRound size={20} /></span>
+                      <span>{emp.firstName} {emp.lastName}</span>
+                    </Button>
+                  </td>
+                  <td>{emp.email}</td>
+                  <td>{emp.team}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         {recipient && <InviteFalconAnimation senderName={adminName} recipientName={recipient.name || [recipient.firstName, recipient.lastName].filter(Boolean).join(' ') || recipient.email} onClose={() => setRecipient(null)} />}
         {resendError && <p role="alert" className="ui-animation-error">{resendError}</p>}
         {/* Pending invitations */}
-        <section className="md-emp-pending">
-          <div className="md-emp-pending-title">Pending Invitations</div>
-          <div className="md-emp-inv-list">
-            {pendingInvitations.map((inv) => (
-              <Card key={inv.id} className="md-emp-inv">
-                <div className="md-emp-inv-left">
-                  <span className="md-sched-name">{inv.email}</span>
-                  <span className="md-muted">[{inv.role}]</span>
-                </div>
-                <div className="md-emp-inv-right">
-                  <span className="md-muted">Sent {inv.sent}</span>
-                  <Button
-                    type="button"
-                    className="md-emp-btn md-emp-resend"
-                    disabled={pending}
-                    onClick={() => handleResend(inv)}
-                  >
-                    Resend
-                  </Button>
-                </div>
-              </Card>
-            ))}
+        <section className="md-emp-pending" aria-labelledby="pending-invitations-title">
+          <h2 id="pending-invitations-title" className="md-emp-pending-title">Pending Invitations</h2>
+          <div className="md-list-surface" role="region" aria-label="Pending invitations" tabIndex={0}>
+            <table className="md-list-table md-emp-inv-table">
+              <caption className="ui-sr-only">Pending invitations and resend actions</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Email</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Sent</th>
+                  <th scope="col"><span className="ui-sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingInvitations.length === 0 && <tr><td colSpan={4}><EmptyState inline title="No pending invitations" description="All invitations have been accepted, or no invitations have been sent yet." /></td></tr>}
+                {pendingInvitations.map(inv => (
+                  <tr key={inv.id} className="md-list-row">
+                    <td>{inv.email}</td>
+                    <td>{inv.role}</td>
+                    <td>{inv.sent}</td>
+                    <td>
+                      <Button type="button" className="md-emp-btn md-emp-resend" disabled={pending} onClick={() => handleResend(inv)}>
+                        Resend
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       </div>

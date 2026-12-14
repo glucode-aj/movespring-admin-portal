@@ -1,6 +1,6 @@
 import { contrastFailures } from './contrast';
 import { test, expect } from '@playwright/test';
-const routes = ['signin', 'signup', 'dashboard', 'employees', 'employees-empty', 'employee-details', 'team-activity', 'add-employee', 'activity-review', 'add-challenge', 'reports'];
+const routes = ['signin', 'signup', 'dashboard', 'employees', 'employees-empty', 'employee-details', 'team-activity', 'add-employee', 'activity-review', 'add-challenge', 'challenges', 'reports'];
 for (const theme of ['light', 'dark']) {
   for (const route of routes) {
     test(`${theme}: ${route}`, async ({ page }, testInfo) => {
@@ -19,6 +19,26 @@ for (const theme of ['light', 'dark']) {
     });
   }
 }
+test('dashboard arrows open the selected team and return to the dashboard', async ({ page }) => {
+  await page.goto('/#/dashboard');
+  for (const name of ['Team Alpha', 'Team Beta', 'Team Gamma']) {
+    await page.getByRole('link', { name: `View ${name}`, exact: true }).click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Dashboard' }).click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'View Team Alpha', exact: true }) });
+  const rowBox = await row.boundingBox();
+  const arrowBox = await row.getByRole('link').boundingBox();
+  expect(rowBox).not.toBeNull();
+  expect(arrowBox).not.toBeNull();
+  expect(arrowBox!.x + arrowBox!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width);
+  await row.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Team Alpha', exact: true })).toBeVisible();
+});
 test('navigation and publishing preserve the original routes', async ({ page }) => {
   await page.goto('/#/dashboard');
   await page.getByRole('button', { name: 'Employees', exact: true }).click();
@@ -31,8 +51,11 @@ test('navigation and publishing preserve the original routes', async ({ page }) 
   await invite.getByRole('button', { name: 'Continue' }).click();
   await page.goto('/#/add-challenge');
   await page.getByLabel('Challenge Name *').fill('Fitness Week');
+  await page.getByLabel('Registration Deadline *').fill('2026-12-01');
+  await page.getByLabel('Start Date *').fill('2026-12-02');
+  await page.getByLabel('End Date *').fill('2026-12-30');
   await page.getByRole('button', { name: 'Publish Challenge' }).click();
-  await expect(page).toHaveURL(/#\/dashboard$/);
+  await expect(page).toHaveURL(/#\/challenges$/);
   const success = page.getByRole('dialog', { name: 'Challenge created' });
   await expect(success).toBeVisible();
   await expect(success.locator('.ui-lottie-player svg')).toBeVisible();

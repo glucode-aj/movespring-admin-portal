@@ -1,3 +1,4 @@
+import { localChallenges } from './localChallenges';
 import type { Employee, Invitation, Participant, Teammate } from '../../domain/entities/portal';
 /** Existing demo data, isolated from rendering. Screen props still take precedence. */
 export const sampleActiveChallenge = {
@@ -138,11 +139,12 @@ export const sampleTeamData = (teamName: string) => ({
 
 export const sampleCHALLENGES = ['Challenge A', 'Spring Into Motion', '10K Habit Quest'] as const;
 
-export const sampleCHART_POINTS: Record<string, string> = {
-  'Challenge A': '42,361 199,258 408,307 573,172 684,208 891,77 1142,281 1445,26',
-  'Spring Into Motion': '42,330 250,300 430,250 640,260 860,170 1080,150 1260,90 1445,60',
-  '10K Habit Quest': '42,345 220,320 400,290 600,230 820,240 1040,160 1240,120 1445,40',
-};
+// Demo values retain the relative trend from the original 375-unit SVG chart.
+export const sampleChartSeries = Object.fromEntries(Object.entries({
+  'Challenge A': [14, 117, 68, 203, 167, 298, 94, 349],
+  'Spring Into Motion': [45, 75, 125, 115, 205, 225, 285, 315],
+  '10K Habit Quest': [30, 55, 85, 145, 135, 215, 255, 335],
+}).map(([challenge, values]) => [challenge, values.map((value, index) => ({ label: `Period ${index + 1}`, value }))]));
 
 export const samplePARTICIPANTS: Participant[] = [
   { id: 'p1', name: 'Jack Sparrow', points: '34,500 pts', team: 'Caribbean' },
@@ -152,10 +154,11 @@ export const samplePARTICIPANTS: Participant[] = [
 
 /** Composition root chooses this demo implementation; screens depend only on the domain port. */
 export const samplePortalRepository: import('../../domain/ports/PortalRepository').PortalRepository = {
+  challenges: localChallenges,
   dashboard: { activeChallenge: sampleActiveChallenge, scheduledChallenges: sampleScheduledChallenges },
   employees: sampleEmployees,
   pendingInvitations: samplePendingInvitations,
   employeeProfile: sampleEmployee,
   teamProfile: sampleTeamData,
-  reports: { challenges: sampleCHALLENGES, chartPoints: sampleCHART_POINTS, participants: samplePARTICIPANTS },
+  reports: { challenges: sampleCHALLENGES, chartSeries: sampleChartSeries, participants: samplePARTICIPANTS },
 };

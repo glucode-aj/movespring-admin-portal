@@ -26,11 +26,13 @@
 :is(.md-root, .ms-root) .ui-input:focus { border-color: var(--primary); }
 :is(.md-root, .ms-root) :is(.ui-button, .ui-input, .ui-choice):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 :is(.md-root, .ms-root) :is(.ms-field, .md-add-field, .md-chal-field, .md-act-field) { border-radius: var(--radius-card); }
-.md-root .md-header { border-radius: var(--radius-card); background: var(--surface-gradient); box-shadow: var(--shadow-raised); }
-.md-root :is(.md-nav, .md-admin) { border-radius: var(--radius-card); border-color: var(--border); background: var(--surface-muted); }
+.md-root .md-header { border-radius: 24px; background: var(--surface); box-shadow: none; }
+.md-root .md-nav { background: transparent; }
+.md-root .md-admin { background: var(--surface-muted); }
 .md-root .md-tab { border-radius: var(--radius-control); transition: background 160ms, color 160ms; }
-.md-root .md-tab.md-active, .ms-root .ms-pill-btn.ms-active { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-raised); }
-.md-root .md-tab:not(.md-active):hover { background: var(--surface-hover); color: var(--primary); opacity: 1; }
+.md-root .md-tab.md-active { background: var(--surface-muted); color: var(--primary); box-shadow: none; font-weight: 600; }
+.ms-root .ms-pill-btn.ms-active { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-raised); }
+.md-root .md-tab:not(.md-active):hover { background: var(--surface-hover); color: var(--text-primary); }
 .ui-theme-toggle { position: fixed; bottom: 18px; left: 18px; z-index: 30; }
 .ui-theme-toggle select { font: inherit; font-size: 12px; padding: 8px 12px; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); box-shadow: var(--shadow-raised); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -55,7 +57,6 @@
 .ui-lottie-player { width: 100%; height: 100%; }
 .ms-root .ms-terms { font-size: 11px; }
 .md-root .md-team-roster-curtag { color: var(--on-primary); }
-.md-root .md-rep-line { stroke: var(--primary); }
 
 /* Low-specificity reset above must yield to each existing layout class. */
 :where(.md-root, .ms-root) .ui-input { appearance: none; display: block; width: 100%; padding: 0 16px; font: inherit; font-size: 14px; transition: border-color 150ms; }

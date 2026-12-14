@@ -6,17 +6,21 @@ import { usePendingAction } from '../../animations/usePendingAction';
 import { Input, Textarea, Select } from '../../ui/Input';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
-import React, { useState } from 'react';
+import { Modal } from '../../ui/Modal';
+import React, { useEffect, useState } from 'react';
 import DashboardScreen from '../dashboard/dashboard';
+import { usePortalRepository } from '../../PortalDataProvider';
+import type { ChallengeStatus } from '../../../domain/entities/portal';
 import { navigate } from '../../../core/routing/router';
 
 import type { Tab } from '../../../core/routing/router';
 
 interface AddChallengeFormProps {
+  challengeId?: string;
   /** Optional overrides. By default Back and the header tabs navigate via the shared router. */
   onBack?: () => void;
   onNavigateTab?: (tab: Tab) => void;
-  /** Called with the challenge settings on submit. By default the form returns to the dashboard. */
+  /** Called with the challenge settings on submit. By default the form returns to Challenges. */
   onSubmitSuccess?: (challenge: NewChallenge) => void | Promise<void>;
   adminName?: string;
 }
@@ -51,62 +55,103 @@ export const AddChallengeForm: React.FC<AddChallengeFormProps> = ({
   onNavigateTab,
   onSubmitSuccess,
   adminName = 'Mandlakazi',
+  challengeId,
 }) => {
+  const repository = usePortalRepository();
+  const [loading, setLoading] = useState(challengeId !== undefined);
+  const [loadError, setLoadError] = useState('');
+  const [status, setStatus] = useState<ChallengeStatus>('DRAFT');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [challengeType, setChallengeType] = useState('TEAM');
   const [scoringMethod, setScoringMethod] = useState<ScoringMethod>('AVERAGE_PER_MEMBER');
   const [teamCount, setTeamCount] = useState('4');
-  const [registrationDeadline, setRegistrationDeadline] = useState('2026-11-01');
-  const [startDate, setStartDate] = useState('2026-11-05');
-  const [endDate, setEndDate] = useState('2026-12-05');
+  const [registrationDeadline, setRegistrationDeadline] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [stepsPointsRate, setStepsPointsRate] = useState('1000');
   const [error, setError] = useState('');
+  const [savedName, setSavedName] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const { pending, error: publishError, run } = usePendingAction();
   const showSuccess = useChallengeFeedback();
 
   const isTeamChallenge = challengeType === 'TEAM' || challengeType === 'TEAM_GOAL';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (challengeId === undefined) return;
+    let cancelled = false;
+    repository.challenges.list().then(records => {
+      if (cancelled) return;
+      const challenge = records.find(record => record.id === challengeId);
+      if (!challenge) throw new Error('Challenge not found. Return to Challenges to select another.');
+      setSavedName(challenge.name);
+      setName(challenge.name); setDescription(challenge.description); setChallengeType(challenge.challengeType);
+      setScoringMethod(challenge.scoringMethod); setTeamCount(String(challenge.teamCount ?? 4));
+      setRegistrationDeadline(challenge.registrationDeadline); setStartDate(challenge.startDate); setEndDate(challenge.endDate);
+      setStepsPointsRate(String(challenge.stepsPointsRate)); setStatus(challenge.status);
+    }).catch(error => { if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Unable to load challenge.'); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [repository, challengeId]);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    const scheduleError = validateChallengeSchedule(registrationDeadline, startDate, endDate);
-    setError(scheduleError);
-    if (scheduleError) return;
-
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const nextStatus: ChallengeStatus = submitter?.value === 'draft' ? 'DRAFT' : 'PUBLISHED';
+    if (pending || deleting || loading || loadError) return;
+    if (nextStatus === 'PUBLISHED') {
+      const scheduleError = !name.trim() ? 'Enter a challenge name.' :
+        !registrationDeadline || !startDate || !endDate ? 'Complete all schedule dates before publishing.' :
+        validateChallengeSchedule(registrationDeadline, startDate, endDate);
+      setError(scheduleError);
+      if (scheduleError) return;
+    } else setError('');
     const challenge: NewChallenge = {
-      name: name.trim(),
-      description: description.trim(),
-      challengeType,
-      scoringMethod,
-      teamCount: isTeamChallenge ? Number(teamCount) : undefined,
-      registrationDeadline,
-      startDate,
-      endDate,
-      stepsPointsRate: Number(stepsPointsRate),
+      name: name.trim(), description: description.trim(), challengeType, scoringMethod,
+      teamCount: isTeamChallenge && teamCount !== '' ? Number(teamCount) : undefined,
+      registrationDeadline, startDate, endDate, stepsPointsRate: Number(stepsPointsRate),
     };
     void run(async () => {
+      await repository.challenges.save(challenge, nextStatus, challengeId);
       if (onSubmitSuccess) await onSubmitSuccess(challenge);
-      else navigate('/dashboard');
-      showSuccess();
+      else navigate('/challenges');
+      if (nextStatus === 'PUBLISHED' && status === 'DRAFT') showSuccess();
     });
   };
 
+  const deleteChallenge = async () => {
+    if (challengeId === undefined || pending || deleting || loading || loadError) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await repository.challenges.delete(challengeId);
+      navigate('/challenges');
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete this challenge. Try again.');
+    } finally { setDeleting(false); }
+  };
+
   return (
-    <DashboardScreen activeTab="overview" onNavigateTab={onNavigateTab} adminName={adminName}>
+    <DashboardScreen activeTab="challenges" onNavigateTab={onNavigateTab} adminName={adminName}>
       <div className="md-chal">
 
-        <Button type="button" className="md-chal-btn md-chal-back" onClick={onBack ?? (() => navigate('/dashboard'))}>
+        <Button type="button" className="md-chal-btn md-chal-back" onClick={onBack ?? (() => navigate('/challenges'))}>
           <span>←</span>
-          <span>Back to Portal</span>
+          <span>Back to Challenges</span>
         </Button>
 
         <Card as="section" variant="elevated" className="md-chal-card">
           <div className="md-chal-eyebrow">02 / MANAGEMENT</div>
-          <h1 className="md-chal-title">Create New Challenge</h1>
+          <h1 className="md-chal-title">{challengeId !== undefined ? 'Edit Challenge' : 'Create New Challenge'}</h1>
           <p className="md-chal-sub">Configure wellness challenge rules, schedule, team balancing, and scoring rates.</p>
 
-          <form className="md-chal-form" onSubmit={handleSubmit} aria-busy={pending}>
+          {loading && <p role="status">Loading challenge…</p>}
+          {loadError && <p role="alert">{loadError}</p>}
+          <form className="md-chal-form" onSubmit={handleSubmit} aria-busy={pending || deleting}>
+            <fieldset className="challenge-form-fields" disabled={pending || deleting || loading || !!loadError}>
             <div>
               <label htmlFor="name" className="md-chal-label">
                 Challenge Name *
@@ -281,11 +326,25 @@ export const AddChallengeForm: React.FC<AddChallengeFormProps> = ({
               </Card>
             )}
 
+            <div className="challenge-form-actions">
+            {challengeId !== undefined && <Button type="button" className="challenge-delete" onClick={() => { setDeleteError(''); setConfirmDelete(true); }}>Delete Challenge</Button>}
+            {status === 'DRAFT' && <Button type="submit" value="draft" formNoValidate disabled={pending}>Save Draft</Button>}
             <Button variant="primary" type="submit" disabled={pending} className="md-chal-cta">
-              <span>Publish Challenge</span>
+              <span>{status === 'PUBLISHED' ? 'Save Changes' : 'Publish Challenge'}</span>
               <ArrowIcon />
             </Button>
+            </div>
+            </fieldset>
           </form>
+          {confirmDelete && <Modal label="Delete challenge" onClose={() => { if (!deleting) setConfirmDelete(false); }}>
+            <h2>Delete challenge?</h2>
+            <p>“{savedName}” will be permanently removed. This cannot be undone.</p>
+            {deleteError && <p role="alert">{deleteError}</p>}
+            <div className="challenge-delete-actions">
+              <Button disabled={deleting} onClick={() => setConfirmDelete(false)}>Cancel</Button>
+              <Button className="challenge-delete" disabled={deleting} onClick={deleteChallenge}>{deleting ? 'Deleting…' : 'Delete Challenge'}</Button>
+            </div>
+          </Modal>}
         </Card>
       </div>
     </DashboardScreen>

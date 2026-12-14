@@ -5,7 +5,6 @@ export interface NewChallenge {
   description: string;
   challengeType: string;
   scoringMethod: ScoringMethod;
-  /** Only set for team challenge types. */
   teamCount?: number;
   registrationDeadline: string;
   startDate: string;
@@ -26,7 +25,6 @@ export interface ActivityData {
 
 export interface ReviewDecision {
   decision: Decision;
-  /** Only set when decision is ADJUST. */
   adjustedPoints?: number;
   adminNotes: string;
   notifyUser: boolean;
@@ -79,3 +77,12 @@ export interface Participant {
   points: string;
   team: string;
 }
+
+export type ChallengeStatus = 'DRAFT' | 'PUBLISHED';
+
+export interface Challenge extends NewChallenge {
+  id: string;
+  status: ChallengeStatus;
+}
+
+export interface ReportPoint { label: string; value: number }

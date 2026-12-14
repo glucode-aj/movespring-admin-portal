@@ -1,6 +1,11 @@
-import type { Employee, Invitation, Participant, Teammate } from '../entities/portal';
+import type { Challenge, NewChallenge, ChallengeStatus, Employee, Invitation, Participant, Teammate, ReportPoint } from '../entities/portal';
 
 export interface PortalRepository {
+  challenges: {
+    list: () => Promise<Challenge[]>;
+    delete: (id: string) => Promise<void>;
+    save: (challenge: NewChallenge, status: ChallengeStatus, id?: string) => Promise<Challenge>;
+  };
   dashboard: {
     activeChallenge: { name: string; weeksRemaining: number; progressPercentage: number; topTeams: { id: string; name: string; points: string }[] };
     scheduledChallenges: { id: string; name: string; startDate: string; enrolled: string; type: string }[];
@@ -20,5 +25,5 @@ export interface PortalRepository {
     recentLogs: { id: string; name: string; action: string; points: string; time: string }[];
     teammates: Teammate[];
   };
-  reports: { challenges: readonly string[]; chartPoints: Record<string, string>; participants: Participant[] };
+  reports: { challenges: readonly string[]; chartSeries: Record<string, ReportPoint[]>; participants: Participant[] };
 }

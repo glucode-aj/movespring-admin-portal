@@ -10,6 +10,7 @@ import type { Tab } from '../../../core/routing/router';
 
 interface TeamActivityScreenProps {
   onBack?: () => void;
+  backLabel?: string;
   onNavigateTab?: (tab: Tab) => void;
   onSelectTeammate?: (employeeId: string) => void;
   adminName?: string;
@@ -18,6 +19,7 @@ interface TeamActivityScreenProps {
 
 export const TeamActivityScreen: React.FC<TeamActivityScreenProps> = ({
   onBack,
+  backLabel = 'Back to Employee Profile (Jack Sparrow)',
   onNavigateTab,
   onSelectTeammate,
   adminName = 'Mandlakazi',
@@ -42,7 +44,7 @@ export const TeamActivityScreen: React.FC<TeamActivityScreenProps> = ({
           onClick={onBack ?? (() => navigate('/employee-details'))}
         >
           <span>←</span>
-          <span>Back to Employee Profile (Jack Sparrow)</span>
+          <span>{backLabel}</span>
         </Button>
 
         {/* Team Hero Header */}
@@ -53,7 +55,7 @@ export const TeamActivityScreen: React.FC<TeamActivityScreenProps> = ({
             </div>
             <div>
               <span className="md-team-hero-sub">Team Profile & Activity</span>
-              <h1 className="md-team-hero-title">Team {teamData.name}</h1>
+              <h1 className="md-team-hero-title">{teamData.name.startsWith('Team ') ? teamData.name : `Team ${teamData.name}`}</h1>
               <p className="md-team-hero-desc">
                 {teamData.challenge} • {teamData.memberCount} active members assigned
               </p>
